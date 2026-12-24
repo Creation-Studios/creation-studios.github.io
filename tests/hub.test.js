@@ -7,7 +7,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { unlistedColors } from './colors.js';
-import { changedEdges, layoutProblems, letterEdges } from './measure.js';
+import { changedMarks, layoutProblems, letterEdges, linesOf } from './measure.js';
 import { ROOT, serve } from './serve.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -178,10 +178,13 @@ async function visibleEdges(page, compare, words) {
   const picture = async () => (await page.screenshot({ animations: 'disabled' })).toString('base64');
   const shown = await picture();
   const hide = await page.addStyleTag({ content: `${words} { visibility: hidden !important }` });
-  const edges = await compare.evaluate(changedEdges, [shown, await picture()]);
+  const { marks } = await compare.evaluate(changedMarks, [shown, await picture()]);
   await hide.evaluate((style) => style.remove());
   const sharpness = await page.evaluate(() => devicePixelRatio);
-  return { left: edges.left / sharpness, right: edges.right / sharpness };
+  return {
+    left: Math.min(...marks.map((mark) => mark.x)) / sharpness,
+    right: Math.max(...marks.map((mark) => mark.x + mark.width)) / sharpness,
+  };
 }
 
 // Proof that the cut-off check works: clip the title on purpose, each box in turn, and it must be reported.
@@ -283,6 +286,131 @@ for (const [size, options] of [['phone', PHONE], ['computer', COMPUTER]]) {
     assert.ok(await moving() > 0);
   });
 }
+
+hub('one slot at a time is highlighted: under the pointer, or else with the keyboard, or else the first', { ...COMPUTER, files: madeUp(5) }, async (page) => {
+  // A highlighted slot has the brighter blue behind it and the red corner markers. Both must agree.
+  const highlighted = () => page.locator('.slot').evaluateAll((slots) => ({
+    blue: slots.flatMap((slot, i) => (getComputedStyle(slot).backgroundColor === 'rgb(36, 71, 216)' ? [i] : [])),
+    marked: slots.flatMap((slot, i) => (getComputedStyle(slot, '::after').content !== 'none' ? [i] : [])),
+  }));
+  const only = (i) => ({ blue: [i], marked: [i] });
+  await open(page);
+  await page.mouse.move(0, 0);
+  assert.deepEqual(await highlighted(), only(0), 'at first');
+  await page.locator('.slot h2').nth(1).hover();
+  assert.deepEqual(await highlighted(), only(1), 'pointer on the second');
+  await page.locator('.slot h2').nth(3).hover();
+  assert.deepEqual(await highlighted(), only(3), 'pointer on the fourth');
+  await page.mouse.move(0, 0);
+  assert.deepEqual(await highlighted(), only(0), 'pointer moved away');
+  for (const i of [0, 1, 2]) {
+    await page.keyboard.press('Tab');
+    assert.deepEqual(await highlighted(), only(i), `keyboard on slot ${i + 1}`);
+  }
+  await page.locator('.slot h2').nth(1).hover();
+  assert.deepEqual(await highlighted(), only(1), 'the pointer wins over the keyboard');
+  await page.mouse.move(0, 0);
+  assert.deepEqual(await highlighted(), only(2), 'back to the keyboard');
+});
+
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  hub(`Play turns white under the pointer and ${reducedMotion === 'reduce' ? 'stays still' : 'moves down'} when pressed, with reduced motion ${reducedMotion === 'reduce' ? 'on' : 'off'}`, { ...COMPUTER, reducedMotion }, async (page) => {
+    await open(page);
+    const play = page.locator('.play').first();
+    const look = () => play.evaluate((link) => [getComputedStyle(link).backgroundColor, getComputedStyle(link).transform]);
+    await page.mouse.move(0, 0);
+    assert.deepEqual(await look(), ['rgb(255, 223, 58)', 'none'], 'at rest');
+    await play.hover();
+    assert.deepEqual(await look(), ['rgb(255, 255, 255)', 'none'], 'pointed at');
+    await page.mouse.down();
+    assert.deepEqual(await look(), ['rgb(255, 255, 255)', reducedMotion === 'reduce' ? 'none' : 'matrix(1, 0, 0, 1, 0, 4)'], 'pressed');
+    await page.mouse.move(0, 0); // let go somewhere else, so the game doesn't open
+    await page.mouse.up();
+    assert.deepEqual(await look(), ['rgb(255, 223, 58)', 'none'], 'let go');
+    assert.equal(page.url(), site.url);
+  });
+}
+
+hub('by keyboard, Tab reaches every Play in order with a clear outline, and Enter opens the game', { ...COMPUTER, outside: GAMES.map((game) => game.link) }, async (page, context) => {
+  const focused = () => page.evaluate(() => {
+    const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(document.activeElement);
+    return [document.activeElement.getAttribute('aria-label'), `${outlineWidth} ${outlineStyle} ${outlineColor}`];
+  });
+  for (const [i, { link }] of GAMES.entries()) {
+    await open(page);
+    for (const { name } of GAMES.slice(0, i + 1)) {
+      await page.keyboard.press('Tab');
+      assert.deepEqual(await focused(), [`Play ${name}`, '4px solid rgb(255, 255, 255)']);
+    }
+    await page.keyboard.press('Enter');
+    await page.waitForURL(link);
+    assert.equal(context.pages().length, 1);
+  }
+});
+
+for (const [size, options] of [['phone', PHONE], ['computer', COMPUTER]]) {
+  hub(`with a picture missing, its slot still works, at ${size} size`, {
+    ...options, files: { [GAMES[0].picture]: null }, problems: [/404/], outside: [GAMES[0].link],
+  }, async (page) => {
+    await open(page);
+    assert.deepEqual(await shownGames(page), GAMES);
+    assert.deepEqual(await page.evaluate(layoutProblems, options.viewport.width), [`no picture: ${GAMES[0].alt}`], 'nothing else is wrong');
+    for (const part of ['h2', '.about', '.play']) assert.ok(await page.locator(`.slot ${part}`).first().isVisible(), part);
+    await page.locator('.play').first().click();
+    await page.waitForURL(GAMES[0].link);
+  });
+}
+
+// Every star must be a whole 3px square or a whole 9px cross, unless the side of the screen cuts it.
+// The stars are found by comparing a picture of the page with one that has its stars taken out.
+const NO_STARS = `header, body::after, .slot::before, .empty::before { background: none !important }
+  @media (min-width: 1180px) { main { background: none !important } }`;
+async function stars(page, compare) {
+  const picture = async () => (await page.screenshot({ fullPage: true, animations: 'disabled' })).toString('base64');
+  const shown = await picture();
+  const hide = await page.addStyleTag({ content: NO_STARS });
+  const { width, marks } = await compare.evaluate(changedMarks, [shown, await picture()]);
+  await hide.evaluate((style) => style.remove());
+  const sharpness = await page.evaluate(() => devicePixelRatio);
+  const is = (mark, side, pixels) => mark.width === side * sharpness && mark.height === side * sharpness && mark.pixels === pixels * sharpness ** 2;
+  const cut = marks.filter((mark) => !is(mark, 3, 9) && !is(mark, 9, 45) && mark.x > 0 && mark.x + mark.width < width);
+  return { all: marks.map((mark) => ({ x: mark.x / sharpness, y: mark.y / sharpness })), cut };
+}
+for (const [width, height] of [...SIZES, [360, 740], [380, 800], [1179, 800], [1180, 800]]) {
+  hub(`no star is half hidden at ${width}x${height}`, { ...(width < 700 ? PHONE : {}), viewport: { width, height } }, async (page) => {
+    const compare = await browser.newPage();
+    try {
+      for (const files of [{}, madeUp(3), madeUp(5), madeUp(10)]) {
+        site.files = files;
+        await open(page);
+        const { all, cut } = await stars(page, compare);
+        assert.ok(all.length > 0, 'there are stars');
+        assert.deepEqual(cut, [], `${await page.locator('.slot').count()} games`);
+      }
+      // Proof that this check works: cover part of one star that is clear of the screen's sides.
+      const { x, y } = (await stars(page, compare)).all.find((star) => star.x > 0 && star.x < width - 20);
+      await page.addStyleTag({ content: `body::before { content: ""; position: absolute; z-index: 9; left: ${x}px; top: ${y}px; width: 2px; height: 9px; background: #000008 }` });
+      assert.notDeepEqual((await stars(page, compare)).cut, [], 'a covered star is reported');
+    } finally {
+      await compare.close();
+    }
+  });
+}
+
+hub('the tagline never leaves one word alone on a line', PHONE, async (page) => {
+  await open(page);
+  const alone = (lines) => lines.length > 1 && lines.some((words) => words.length === 1);
+  for (const [width, height] of [...SIZES, [360, 740], [380, 800]]) {
+    await page.setViewportSize({ width, height });
+    const lines = await page.evaluate(linesOf, '.tagline');
+    assert.equal(lines.flat().join(' '), 'Pick a game and press Play.');
+    assert.ok(!alone(lines), `${width} wide: ${JSON.stringify(lines)}`);
+  }
+  // Proof that this check works: without the even split, "Play." drops onto its own line at 320 wide.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addStyleTag({ content: '.tagline { text-wrap: wrap !important }' });
+  assert.ok(alone(await page.evaluate(linesOf, '.tagline')));
+});
 
 test('the shipped files are complete, light and self-contained', async () => {
   const names = (await readdir(ROOT, { recursive: true, withFileTypes: true }))

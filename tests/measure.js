@@ -89,8 +89,22 @@ export function letterEdges(selector) {
   };
 }
 
-// The left and right edges of the pixels that differ between two PNG pictures (base64), in picture pixels.
-export async function changedEdges([first, second]) {
+// The words on each line of an element's text, from top to bottom.
+export function linesOf(selector) {
+  const text = document.querySelector(selector).firstChild;
+  const lines = new Map();
+  for (const word of text.data.matchAll(/\S+/g)) {
+    const range = document.createRange();
+    range.setStart(text, word.index);
+    range.setEnd(text, word.index + word[0].length);
+    const top = Math.round(range.getBoundingClientRect().top);
+    lines.set(top, [...(lines.get(top) ?? []), word[0]]);
+  }
+  return [...lines.values()];
+}
+
+// Every separate mark that differs between two PNG pictures (base64): its place, size and number of pixels.
+export async function changedMarks([first, second]) {
   const read = async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
@@ -100,13 +114,29 @@ export async function changedEdges([first, second]) {
     return canvas.getImageData(0, 0, image.width, image.height);
   };
   const [a, b] = [await read(first), await read(second)];
-  let left = a.width;
-  let right = 0;
-  for (let i = 0; i < a.data.length; i += 4) {
-    if ([0, 1, 2].every((k) => Math.abs(a.data[i + k] - b.data[i + k]) <= 6)) continue;
-    const x = (i / 4) % a.width;
-    left = Math.min(left, x);
-    right = Math.max(right, x + 1);
+  if (a.width !== b.width || a.height !== b.height) throw new Error('the pictures differ in size');
+  const { width, height } = a;
+  const changed = new Uint8Array(width * height);
+  for (let i = 0; i < changed.length; i++) changed[i] = [0, 1, 2].some((k) => Math.abs(a.data[i * 4 + k] - b.data[i * 4 + k]) > 6) ? 1 : 0;
+  const marks = [];
+  for (let start = 0; start < changed.length; start++) {
+    if (!changed[start]) continue;
+    changed[start] = 0;
+    const waiting = [start];
+    let [left, right, top, bottom, pixels] = [width, 0, height, 0, 0];
+    while (waiting.length) {
+      const at = waiting.pop();
+      const x = at % width;
+      const y = (at - x) / width;
+      pixels++;
+      [left, right, top, bottom] = [Math.min(left, x), Math.max(right, x), Math.min(top, y), Math.max(bottom, y)];
+      for (const [u, v] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+        if (u < 0 || v < 0 || u >= width || v >= height || !changed[v * width + u]) continue;
+        changed[v * width + u] = 0;
+        waiting.push(v * width + u);
+      }
+    }
+    marks.push({ x: left, y: top, width: right - left + 1, height: bottom - top + 1, pixels });
   }
-  return { left, right };
+  return { width, marks };
 }
