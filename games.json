@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Brick Breaker",
+    "description": "Bounce the ball off your paddle. Break all the bricks to clear the level.",
+    "picture": "screenshots/brick-breaker.jpg",
+    "alt": "Brick Breaker on level 1: a white ball moving above the paddle, below rows of colored bricks with several gone.",
+    "link": "https://creation-studios.github.io/brick-breaker/"
+  },
+  {
+    "name": "Coin Flip",
+    "description": "Pick heads or tails, then flip the coin. See if you guessed right.",
+    "picture": "screenshots/coin-flip.jpg",
+    "alt": "Coin Flip after a flip: a coin with a dog's face and the message \"Heads. You guessed right!\"",
+    "link": "https://creation-studios.github.io/coin-flip/"
+  }
+]

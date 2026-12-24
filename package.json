@@ -1,0 +1,15 @@
+{
+  "name": "games-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Creation Studio Arcade: one page with every game",
+  "type": "module",
+  "scripts": {
+    "start": "node tests/serve.js",
+    "test": "node --test tests/hub.test.js",
+    "test:live": "node --test tests/live.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
