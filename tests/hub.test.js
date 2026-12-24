@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { unlistedColors } from './colors.js';
 import { changedEdges, layoutProblems, letterEdges } from './measure.js';
 import { ROOT, serve } from './serve.js';
 
@@ -16,6 +17,8 @@ const COMPUTER = { viewport: { width: 1280, height: 800 } };
 const SIZES = [[320, 640], [390, 844], [699, 900], [700, 900], [768, 1024], [844, 390], [1099, 800], [1100, 800], [1280, 800], [1920, 1080]];
 const LOAD_MESSAGE = 'The games didn\'t load. Refresh the page to try again.';
 const SCRIPT_MESSAGE = 'Turn on JavaScript to see the games.';
+// The games the page must show, in order. When a real game is added, this is the only change the tests need.
+// It is written out on purpose, not read from games.json, so a mistake there is caught.
 const GAMES = [
   {
     name: 'Brick Breaker',
@@ -36,14 +39,14 @@ const GAMES = [
 // Made-up games, only ever served by the tests: an 11-letter word, a wide picture and a square one come first.
 const svg = (width, height) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#2fd24f"/></svg>`;
 const PICTURES = { 'screenshots/wide.svg': svg(1600, 900), 'screenshots/square.svg': svg(600, 600), 'screenshots/tall.svg': svg(780, 1328) };
-const MADE_UP = ['Minesweeper', 'Space Rocks', 'Snake', 'Maze Runner Deluxe', 'Memory Match', 'Pinball', 'Frog Jump', 'Tic Tac Toe Plus'].map((name, i) => ({
+const MADE_UP = ['Minesweeper', 'Space Rocks', 'Snake', 'Maze Runner Deluxe', 'Memory Match', 'Pinball', 'Frog Jump', 'Tic Tac Toe Plus', 'Road Racer', 'Star Hopper'].map((name, i) => ({
   name,
   description: 'A made-up game for testing. It has two short sentences.',
   picture: Object.keys(PICTURES)[Math.min(i, 2)],
   alt: `${name} test picture`,
   link: `https://creation-studios.github.io/made-up-${i + 1}/`,
 }));
-const withGames = (count) => (count === 2 ? {} : { ...PICTURES, 'games.json': JSON.stringify([...GAMES, ...MADE_UP].slice(0, count)) });
+const madeUp = (count) => ({ ...PICTURES, 'games.json': JSON.stringify(MADE_UP.slice(0, count)) });
 
 let browser;
 let site;
@@ -98,15 +101,15 @@ const shownGames = (page) => page.locator('.slot').evaluateAll((slots) => slots.
   link: slot.querySelector('a').getAttribute('href'),
 })));
 
-hub('the page shows exactly the two games, in order, with the approved words', PHONE, async (page) => {
+hub('the page shows exactly the expected games, in order, with the approved words', PHONE, async (page) => {
   await open(page);
   assert.deepEqual(await shownGames(page), GAMES);
   assert.equal(await page.title(), 'Creation Studio Arcade');
   assert.equal(await page.textContent('h1'), 'Creation Studio Arcade');
   assert.equal(await page.textContent('.tagline'), 'Pick a game and press Play.');
   assert.equal(await page.getAttribute('meta[name=description]', 'content'), 'Pick a game and play it in your browser.');
-  assert.deepEqual(await page.locator('.play').allTextContents(), ['Play', 'Play']);
-  assert.deepEqual(await page.locator('.play').evaluateAll((all) => all.map((link) => link.getAttribute('aria-label'))), ['Play Brick Breaker', 'Play Coin Flip']);
+  assert.deepEqual(await page.locator('.play').allTextContents(), GAMES.map(() => 'Play'));
+  assert.deepEqual(await page.locator('.play').evaluateAll((all) => all.map((link) => link.getAttribute('aria-label'))), GAMES.map(({ name }) => `Play ${name}`));
 });
 
 for (const [size, options] of [['phone', PHONE], ['computer', COMPUTER]]) {
@@ -120,7 +123,7 @@ for (const [size, options] of [['phone', PHONE], ['computer', COMPUTER]]) {
       assert.equal(context.pages().length, 1);
       await page.goBack();
       await page.waitForURL(site.url);
-      await page.locator('.slot').nth(1).waitFor();
+      await page.locator('.slot').nth(GAMES.length - 1).waitFor();
       assert.deepEqual(await shownGames(page), GAMES);
     }
   });
@@ -129,8 +132,9 @@ for (const [size, options] of [['phone', PHONE], ['computer', COMPUTER]]) {
 for (const [width, height] of SIZES) {
   const options = width < 700 ? { ...PHONE, viewport: { width, height } } : { viewport: { width, height } };
   const columns = width >= 1100 ? 4 : width >= 700 ? 2 : 1;
-  for (const count of [2, 3, 5, 10]) {
-    hub(`layout at ${width}x${height} with ${count} games`, { ...options, files: withGames(count) }, async (page) => {
+  const lists = [['the shipped games', GAMES.length, {}], ...[2, 3, 5, 10].map((count) => [`${count} made-up games`, count, madeUp(count)])];
+  for (const [which, count, files] of lists) {
+    hub(`layout at ${width}x${height} with ${which}`, { ...options, files }, async (page) => {
       await open(page);
       assert.deepEqual(await page.evaluate(layoutProblems, width), []);
       const layout = await page.evaluate(() => {
@@ -195,7 +199,7 @@ for (const [where, css, by] of [
   });
 }
 
-hub('a third game needs only one entry and one picture', {
+hub('a new game needs only one entry and one picture', {
   ...PHONE,
   files: { 'games.json': JSON.stringify([MADE_UP[0], ...GAMES]), [MADE_UP[0].picture]: PICTURES[MADE_UP[0].picture] },
 }, async (page) => {
@@ -302,12 +306,43 @@ test('the shipped files are complete, light and self-contained', async () => {
   }
   assert.deepEqual([...used].filter((name) => !names.includes(name)), [], 'every file named exists');
   assert.deepEqual(names.filter((name) => /^(art|fonts|screenshots)\//.test(name) && !used.has(name)), [], 'every picture and font is used');
-  assert.deepEqual(names.filter((name) => /^(coin-flip|brick-breaker)(\/|$)/.test(name)), []);
+  // Online, a game's address is a folder next to this site's own files, so those names are taken.
+  const reserved = GAMES.map(({ link }) => new URL(link).pathname.split('/')[1]);
+  assert.ok(reserved.every(Boolean));
+  assert.deepEqual(names.filter((name) => reserved.includes(name.split('/')[0])), [], 'no file or folder is named like a game\'s address');
   for (const { picture } of games) assert.ok((await stat(path.join(ROOT, picture))).size < 200_000, `${picture} is under 200 KB`);
+});
 
-  const listed = new Set([...text['style.css'].matchAll(/--\w+: (#[0-9a-f]{6});/g)].map((match) => match[1]));
+test('the site uses 16 colors or fewer, all listed at the top of style.css', async () => {
+  const css = await readFile(path.join(ROOT, 'style.css'), 'utf8');
+  const top = css.match(/:root \{(.*?)\}/s)[1];
+  const listed = new Set([...top.matchAll(/--\w+: (#[0-9a-f]{6});/g)].map((match) => match[1]));
   assert.ok(listed.size > 0 && listed.size <= 16, `${listed.size} colors`);
-  for (const [name, body] of Object.entries(text)) {
-    for (const color of body.match(/#[0-9a-f]{3,8}\b/gi) ?? []) assert.ok(listed.has(color), `${color} in ${name} is listed in style.css`);
+  const page = await browser.newPage();
+  try {
+    assert.deepEqual(await unlistedColors(page, css, listed), [], 'style.css');
+    for (const name of await readdir(path.join(ROOT, 'art'))) {
+      assert.deepEqual(await unlistedColors(page, await readFile(path.join(ROOT, 'art', name), 'utf8'), listed), [], name);
+    }
+    assert.deepEqual((await readFile(path.join(ROOT, 'index.html'), 'utf8')).match(/<style|\sstyle=/g), null, 'index.html sets no colors');
+
+    // Proof that this check works: each of these, added to style.css or an SVG, must be reported.
+    for (const [added, color] of [
+      ['.x { color: #123456; }', '#123456'],
+      ['.x { color: #fff }', '#fff'],
+      ['.x { color: tomato; }', 'tomato'],
+      ['.x { border: 4px solid Red }', 'Red'],
+      ['.x:hover { color: var(--missing, pink); }', 'pink'],
+      [':root { --extra: teal; }', 'teal'],
+      ['.x { color: CanvasText; }', 'CanvasText'],
+      ['.x { color: rgb(1, 2, 3); }', 'rgb(1, 2, 3)'],
+      ['.x { background: linear-gradient(rgba(1 2 3 / 50%), var(--red)); }', 'rgba(1 2 3 / 50%)'],
+      ['.x { color: hsl(120deg 50% 50%) }', 'hsl(120deg 50% 50%)'],
+      ['<rect fill="tomato"/>', 'tomato'],
+    ]) {
+      assert.deepEqual(await unlistedColors(page, `${css}\n${added}`, listed), [color], added);
+    }
+  } finally {
+    await page.close();
   }
 });
