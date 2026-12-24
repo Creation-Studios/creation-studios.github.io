@@ -253,12 +253,22 @@ hub('with JavaScript on, no message is shown', PHONE, async (page) => {
   assert.equal(await page.locator('.message').count(), 0);
 });
 
-hub('the title, names, buttons and messages use the site\'s own pixel font', PHONE, async (page) => {
-  await open(page);
-  const fonts = await page.locator('h1 span, .tagline, h2, .play').evaluateAll((all) => all.map((element) => getComputedStyle(element).fontFamily.split(',')[0]));
-  assert.deepEqual([...new Set(fonts)], ['"Studio Block"']);
-  assert.ok(await page.evaluate(() => document.fonts.check('16px "Studio Block"')));
-});
+for (const [what, parts, options, message] of [
+  ['title, tagline, names and buttons use', ['h1 span', '.tagline', 'h2', '.play'], {}],
+  ['message that the games didn\'t load uses', ['.message'], { files: { 'games.json': null }, problems: [/404/, /gave 404/] }, LOAD_MESSAGE],
+  ['message that JavaScript is off uses', ['.message'], { javaScriptEnabled: false }, SCRIPT_MESSAGE],
+]) {
+  hub(`the ${what} the site's own pixel font`, { ...PHONE, ...options }, async (page) => {
+    await open(page);
+    if (message) assert.equal(await page.textContent('.message'), message);
+    for (const part of parts) {
+      // Each part must be on the page: with none there, the list is empty and this fails.
+      const fonts = await page.locator(part).evaluateAll((all) => all.map((element) => getComputedStyle(element).fontFamily.split(',')[0]));
+      assert.deepEqual([...new Set(fonts)], ['"Studio Block"'], part);
+    }
+    assert.ok(await page.evaluate(() => document.fonts.check('16px "Studio Block"')));
+  });
+}
 
 hub('the page saves nothing, and leaves a game\'s saved data alone', PHONE, async (page, context) => {
   // The hub shares its address with the games, so their saved data is within its reach.
