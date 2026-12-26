@@ -38,7 +38,7 @@ Numbers in brackets are the checks in the site's original plan.
 
 `games.json` is the list of what should be on the page. Check it against the games that have really been released.
 
-- [ ] Every released game appears once, newest first, in the same order as `games.json`. The first version has exactly two: Brick Breaker, then Coin Flip [1]
+- [ ] Every released game appears once, newest first, in the same order as `games.json`. This version has exactly three: Penny Patch, then Brick Breaker, then Coin Flip [1]
 - [ ] No unreleased, sample or made-up game appears [1, 18]
 - [ ] Each game has a name, picture, description and Play button
 - [ ] Each name matches the title inside the game [2]
@@ -56,7 +56,13 @@ Do this for every game, by touch at 390x844 and by mouse at 1280x800.
 - [ ] Forward opens the game again, and Back still works after that
 - [ ] Tapping the picture, name or description does nothing. Only Play is a link
 
-The addresses for the first two games are https://creation-studios.github.io/brick-breaker/ and https://creation-studios.github.io/coin-flip/.
+`node --test tests/live.js` opens the real games at phone size only. At computer size `npm test` uses stand-in pages, so open the real games there yourself.
+
+| Game | Address |
+|---|---|
+| Penny Patch | https://creation-studios.github.io/penny-patch/ |
+| Brick Breaker | https://creation-studios.github.io/brick-breaker/ |
+| Coin Flip | https://creation-studios.github.io/coin-flip/ |
 
 ## 4. Layout
 
@@ -111,6 +117,7 @@ Take a picture of the whole page at every size and look at it. Passing tests isn
 - [ ] Opening the hub loads files only from the hub's own address, with no errors and no missing files [20]
 - [ ] The hub saves nothing in the browser: no cookies, storage, databases or caches [21]
 - [ ] Play Brick Breaker until it saves a best score, visit the hub, then go back: the saved data is identical. The hub and the games share one address online, so do this there once the site is public. Before that, use stand-in saved data on the local site [21]
+- [ ] Do the same with Penny Patch: solve a board, visit the hub, then go back. The board is still marked as solved, and Brick Breaker's saved data is identical too
 
 ## 9. Room for more games
 
@@ -133,8 +140,9 @@ Take a picture of the whole page at every size and look at it. Passing tests isn
 
 ## 11. Delivery
 
-- [ ] No file or folder at the top of the site has the same name as a game's address, such as `coin-flip` or `brick-breaker`. It could clash with that game online [22]
+- [ ] No file or folder at the top of the site has the same name as a game's address, such as `coin-flip`, `brick-breaker` or `penny-patch`. It could clash with that game online [22]
 - [ ] Every font and picture is listed in `CREDITS.md` with its source and how it may be used. Nothing was paid for [24]
+- [ ] `README.md` is true for this version: follow its run, test and add-a-game steps exactly as written, open every link in it, and check it names the ticket for each change
 - [ ] The change didn't touch the games' own files [25]
 - [ ] There are no working files, and `git status --short` is still empty after testing [26]
 - [ ] The commit tested is the one that will be published [26]
