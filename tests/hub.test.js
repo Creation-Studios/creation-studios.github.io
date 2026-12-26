@@ -21,6 +21,13 @@ const SCRIPT_MESSAGE = 'Turn on JavaScript to see the games.';
 // It is written out on purpose, not read from games.json, so a mistake there is caught.
 const GAMES = [
   {
+    name: 'Penny Patch',
+    description: 'Work out where the coins go. Fit one in each color, row and column, with none touching.',
+    picture: 'screenshots/penny-patch.jpg',
+    alt: 'Penny Patch on Board 1: a grid of colored blocks with two gold coins placed and several squares marked with an X.',
+    link: 'https://creation-studios.github.io/penny-patch/',
+  },
+  {
     name: 'Brick Breaker',
     description: 'Bounce the ball off your paddle. Break all the bricks to clear the level.',
     picture: 'screenshots/brick-breaker.jpg',
