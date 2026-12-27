@@ -21,6 +21,13 @@ const SCRIPT_MESSAGE = 'Turn on JavaScript to see the games.';
 // It is written out on purpose, not read from games.json, so a mistake there is caught.
 const GAMES = [
   {
+    name: 'The Last Lamp Down',
+    description: 'Guard a wagon on a dark road. Choose what to do, and roll a die when it\'s risky.',
+    picture: 'screenshots/the-last-lamp-down.jpg',
+    alt: 'The Last Lamp Down at the stone bridge: pale moths circle the lamp on a horse-drawn wagon, above the story and the first choice.',
+    link: 'https://creation-studios.github.io/the-last-lamp-down/',
+  },
+  {
     name: 'Penny Patch',
     description: 'Work out where the coins go. Fit one in each color, row and column, with none touching.',
     picture: 'screenshots/penny-patch.jpg',
