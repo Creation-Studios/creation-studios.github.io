@@ -62,10 +62,10 @@ Do this for every game, by touch at 390x844 and by mouse at 1280x800.
 
 | Game | Address |
 |---|---|
-| The Last Lamp Down | https://creation-studios.github.io/the-last-lamp-down/ |
-| Penny Patch | https://creation-studios.github.io/penny-patch/ |
-| Brick Breaker | https://creation-studios.github.io/brick-breaker/ |
-| Coin Flip | https://creation-studios.github.io/coin-flip/ |
+| The Last Lamp Down | https://studiocreate.org/the-last-lamp-down/ |
+| Penny Patch | https://studiocreate.org/penny-patch/ |
+| Brick Breaker | https://studiocreate.org/brick-breaker/ |
+| Coin Flip | https://studiocreate.org/coin-flip/ |
 
 ## 4. Layout
 
@@ -154,7 +154,7 @@ Take a picture of the whole page at every size and look at it. Passing tests isn
 
 **After publishing only**
 
-- [ ] https://creation-studios.github.io/ shows the approved version without signing in. Refresh first, because an old copy can linger for a few minutes [28]
+- [ ] https://studiocreate.org/ shows the approved version without signing in. Refresh first, because an old copy can linger for a few minutes [28]
 - [ ] Every Play button there opens its game, and Back returns [28]
 - [ ] Each game's own address still works
 

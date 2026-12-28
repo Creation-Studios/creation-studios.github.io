@@ -2,7 +2,7 @@
 
 The games hub: one page with a card for each game made by the Creation Studio.
 
-**Open it:** https://creation-studios.github.io/
+**Open it:** https://studiocreate.org/
 
 ## How to use it
 

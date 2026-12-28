@@ -25,28 +25,28 @@ const GAMES = [
     description: 'Guard a wagon on a dark road. Choose what to do, and roll a die when it\'s risky.',
     picture: 'screenshots/the-last-lamp-down.jpg',
     alt: 'The Last Lamp Down at the stone bridge: pale moths circle the lamp on a horse-drawn wagon, above the story and the first choice.',
-    link: 'https://creation-studios.github.io/the-last-lamp-down/',
+    link: 'https://studiocreate.org/the-last-lamp-down/',
   },
   {
     name: 'Penny Patch',
     description: 'Work out where the coins go. Fit one in each color, row and column, with none touching.',
     picture: 'screenshots/penny-patch.jpg',
     alt: 'Penny Patch on Board 1: a grid of colored blocks with two gold coins placed and several squares marked with an X.',
-    link: 'https://creation-studios.github.io/penny-patch/',
+    link: 'https://studiocreate.org/penny-patch/',
   },
   {
     name: 'Brick Breaker',
     description: 'Bounce the ball off your paddle. Break all the bricks to clear the level.',
     picture: 'screenshots/brick-breaker.jpg',
     alt: 'Brick Breaker on level 1: a white ball moving above the paddle, below rows of colored bricks with several gone.',
-    link: 'https://creation-studios.github.io/brick-breaker/',
+    link: 'https://studiocreate.org/brick-breaker/',
   },
   {
     name: 'Coin Flip',
     description: 'Pick heads or tails, then flip the coin. See if you guessed right.',
     picture: 'screenshots/coin-flip.jpg',
     alt: 'Coin Flip after a flip: a coin with a dog\'s face and the message "Heads. You guessed right!"',
-    link: 'https://creation-studios.github.io/coin-flip/',
+    link: 'https://studiocreate.org/coin-flip/',
   },
 ];
 
@@ -58,7 +58,7 @@ const MADE_UP = ['Minesweeper', 'Space Rocks', 'Snake', 'Maze Runner Deluxe', 'M
   description: 'A made-up game for testing. It has two short sentences.',
   picture: Object.keys(PICTURES)[Math.min(i, 2)],
   alt: `${name} test picture`,
-  link: `https://creation-studios.github.io/made-up-${i + 1}/`,
+  link: `https://studiocreate.org/made-up-${i + 1}/`,
 }));
 const madeUp = (count) => ({ ...PICTURES, 'games.json': JSON.stringify(MADE_UP.slice(0, count)) });
 
