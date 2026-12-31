@@ -38,7 +38,7 @@ Numbers in brackets are the checks in the site's original plan.
 
 `games.json` is the list of what should be on the page. Check it against the games that have really been released.
 
-- [ ] Every released game appears once, newest first, in the same order as `games.json`. This version has exactly four: The Last Lamp Down, then Penny Patch, then Brick Breaker, then Coin Flip [1]
+- [ ] Every released game appears once, newest first, in the same order as `games.json`. This version has exactly five: Easy Plow, then The Last Lamp Down, then Penny Patch, then Brick Breaker, then Coin Flip [1]
 - [ ] No unreleased, sample or made-up game appears [1, 18]
 - [ ] Each game has a name, picture, description and Play button
 - [ ] Each name matches the title inside the game [2]
@@ -62,6 +62,7 @@ Do this for every game, by touch at 390x844 and by mouse at 1280x800.
 
 | Game | Address |
 |---|---|
+| Easy Plow | https://studiocreate.org/tractor-plowing/ |
 | The Last Lamp Down | https://studiocreate.org/the-last-lamp-down/ |
 | Penny Patch | https://studiocreate.org/penny-patch/ |
 | Brick Breaker | https://studiocreate.org/brick-breaker/ |
@@ -122,6 +123,7 @@ Take a picture of the whole page at every size and look at it. Passing tests isn
 - [ ] Play Brick Breaker until it saves a best score, visit the hub, then go back: the saved data is identical. The hub and the games share one address online, so do this there once the site is public. Before that, use stand-in saved data on the local site [21]
 - [ ] Do the same with Penny Patch: solve a board, visit the hub, then go back. The board is still marked as solved, and Brick Breaker's saved data is identical too
 - [ ] Do the same with The Last Lamp Down: play to an ending, visit the hub, then go back. The same ending shows, and the other games' saved data is identical. Compare this game's values, not the raw text, because it saves them in a different order when it reopens
+- [ ] Do the same with Easy Plow: plow a whole field, visit the hub, then go back. The finished field and the coins are still there, and the other games' saved data is identical. The coins can take about two seconds to show. This game saves as `studio-21`, not under its address
 
 ## 9. Room for more games
 
@@ -144,7 +146,7 @@ Take a picture of the whole page at every size and look at it. Passing tests isn
 
 ## 11. Delivery
 
-- [ ] No file or folder at the top of the site has the same name as a game's address, such as `coin-flip`, `brick-breaker`, `penny-patch` or `the-last-lamp-down`. It could clash with that game online [22]
+- [ ] No file or folder at the top of the site has the same name as a game's address, such as `coin-flip`, `brick-breaker`, `penny-patch`, `the-last-lamp-down` or `tractor-plowing`. It could clash with that game online [22]
 - [ ] Every font and picture is listed in `CREDITS.md` with its source and how it may be used. Nothing was paid for [24]
 - [ ] `README.md` is true for this version: follow its run, test and add-a-game steps exactly as written, open every link in it, and check it names the ticket for each change
 - [ ] The change didn't touch the games' own files [25]
