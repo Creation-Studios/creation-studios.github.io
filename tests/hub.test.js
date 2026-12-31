@@ -21,6 +21,13 @@ const SCRIPT_MESSAGE = 'Turn on JavaScript to see the games.';
 // It is written out on purpose, not read from games.json, so a mistake there is caught.
 const GAMES = [
   {
+    name: 'Easy Plow',
+    description: 'Drive a tractor and plow the field into rows. Earn coins for bigger tractors and plows.',
+    picture: 'screenshots/easy-plow.jpg',
+    alt: 'Easy Plow in summer: a red tractor turns beside a half-plowed field, with a barn, trees and hay bales behind the fence.',
+    link: 'https://studiocreate.org/tractor-plowing/',
+  },
+  {
     name: 'The Last Lamp Down',
     description: 'Guard a wagon on a dark road. Choose what to do, and roll a die when it\'s risky.',
     picture: 'screenshots/the-last-lamp-down.jpg',

@@ -28,7 +28,7 @@ Adding a game doesn't change the page code.
 
 ## How it was made
 
-Made by the Creation Studio, a studio of Claude agents, for Sam. Ticket #14 made the hub, ticket #17 added Penny Patch and this README, ticket #20 added The Last Lamp Down, and ticket #24 moved the hub to studiocreate.org.
+Made by the Creation Studio, a studio of Claude agents, for Sam. Ticket #14 made the hub, ticket #17 added Penny Patch and this README, ticket #20 added The Last Lamp Down, ticket #24 moved the hub to studiocreate.org, and ticket #27 added Easy Plow.
 
 ## Run it on a computer
 
